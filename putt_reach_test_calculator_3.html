@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PUTT Reach Test — CMC Injection Calculator</title>
+<style>
+:root{
+  --bg-deep:#0a0f1a; --bg-panel:#111a2b; --bg-panel-raised:#16223a;
+  --line:#243350; --line-soft:#1a2740;
+  --text:#dce6f5; --text-dim:#7c8caa; --text-faint:#4d5c7a;
+  --amber:#e8a33d; --teal:#2dd4bf; --red:#e5484d;
+  --mono:'JetBrains Mono','SF Mono',ui-monospace,Consolas,monospace;
+  --sans:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box;}
+body{margin:0; background:var(--bg-deep); color:var(--text); font-family:var(--sans); padding:28px 20px 60px; line-height:1.4;}
+.wrap{max-width:1240px; margin:0 auto;}
+header{border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px;}
+h1{font-size:20px; letter-spacing:0.04em; margin:0; text-transform:uppercase; font-weight:700;}
+h1 span{color:var(--amber);}
+.subtitle{color:var(--text-dim); font-size:12.5px; margin-top:4px;}
+.badge{font-family:var(--mono); font-size:11px; color:var(--teal); border:1px solid var(--teal); padding:3px 8px; border-radius:3px; letter-spacing:0.03em;}
+
+.panel{background:var(--bg-panel); border:1px solid var(--line); border-radius:6px; overflow:hidden; margin-bottom:18px;}
+.panel-head{background:var(--bg-panel-raised); padding:10px 16px; font-size:12.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;}
+.panel-head .tag{font-family:var(--mono); font-size:10px; color:var(--text-faint); font-weight:400; text-transform:none;}
+.panel-body{padding:16px;}
+.group-label{font-size:10.5px; color:var(--amber); text-transform:uppercase; letter-spacing:0.06em; margin:14px 0 8px; font-weight:700;}
+.group-label:first-child{margin-top:0;}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.grid3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+.grid4{display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px;}
+.field{display:flex; flex-direction:column; gap:4px;}
+.field label{font-size:10.5px; color:var(--text-dim);}
+.field label[title]{border-bottom:1px dotted var(--text-faint); cursor:help; width:fit-content;}
+select,input[type=number]{background:var(--bg-panel-raised); border:1px solid var(--line); color:var(--text); font-family:var(--mono); font-size:13px; padding:6px 8px; border-radius:4px; width:100%;}
+select:focus,input:focus{outline:none; border-color:var(--teal);}
+
+.sides{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:0;}
+@media(max-width:900px){.sides{grid-template-columns:1fr;} .grid4{grid-template-columns:1fr 1fr;}}
+
+.tabs{display:flex; border-bottom:1px solid var(--line); background:var(--bg-panel-raised);}
+.tab{padding:10px 18px; font-size:12px; letter-spacing:0.04em; text-transform:uppercase; color:var(--text-dim); cursor:pointer; border-right:1px solid var(--line); user-select:none;}
+.tab.active{color:var(--teal); background:var(--bg-panel);}
+.results-body{padding:18px; display:grid; grid-template-columns:1.3fr 1fr; gap:22px;}
+@media(max-width:900px){.results-body{grid-template-columns:1fr;}}
+
+table{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:13px;}
+th{text-align:left; color:var(--text-dim); font-weight:500; font-size:10.5px; text-transform:uppercase; letter-spacing:0.04em; padding:6px 8px; border-bottom:1px solid var(--line);}
+td{padding:7px 8px; border-bottom:1px solid var(--line-soft);}
+td.mag{color:var(--teal); font-weight:600;}
+td.ang{color:var(--amber);}
+tr.derived td{color:var(--text-faint); font-size:12px;}
+
+.note{font-size:11.5px; color:var(--text-dim); background:var(--bg-panel-raised); border:1px solid var(--line); border-radius:5px; padding:10px 12px; margin-top:12px;}
+.ok-flag{color:var(--teal); font-weight:700;}
+.z2-flag{color:var(--amber); font-weight:700;}
+.warn-flag{color:var(--red); font-weight:700;}
+
+.zonebox{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;}
+.zonecard{flex:1; min-width:150px; background:var(--bg-panel-raised); border:1px solid var(--line); border-radius:5px; padding:10px 12px; font-family:var(--mono); font-size:12px;}
+.zonecard .k{color:var(--text-dim); font-size:10px; text-transform:uppercase; letter-spacing:0.04em;}
+
+.phasor-wrap{display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.phasor-caption{font-size:10.5px; color:var(--text-dim); margin-top:8px; text-align:center; font-family:var(--mono);}
+.fault-loc{font-family:var(--mono); font-size:12.5px; color:var(--teal); margin-bottom:10px; padding:8px 12px; background:var(--bg-panel-raised); border-radius:5px; border:1px solid var(--line);}
+.footer-note{font-size:11px; color:var(--text-faint); margin-top:24px; border-top:1px solid var(--line); padding-top:14px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>PUTT <span>Reach Test</span> Calculator</h1>
+    <div class="subtitle">Line-based fault modelling — secondary injection for Omicron CMC, local &amp; remote end, Z1 &amp; Z2</div>
+  </div>
+  <div class="badge" id="pctBadge">FAULT AT 90% FROM LOCAL / 10% FROM REMOTE</div>
+</header>
+
+<div class="panel">
+  <div class="panel-head">How This Works <span class="tag">READ FIRST</span></div>
+  <div class="panel-body">
+    <div style="font-size:12.5px; color:var(--text-dim); margin-bottom:12px;">
+      One physical fault point is placed on the line. Enter the line's own impedance and angle once, then each relay's
+      own Z1/Z2 settings and CT/VT — the tool works out what each end should inject and whether that fault falls inside
+      Zone 1, Zone 2, or outside both, for both phase and ground elements. Hover any label with a dotted look for a
+      quick explanation.
+    </div>
+    <div class="zonebox" style="margin-top:0;">
+      <div class="zonecard"><div class="k">Colour key</div>
+        <span class="ok-flag">■</span> Zone 1 / OK &nbsp;
+        <span class="z2-flag">■</span> Zone 2 only &nbsp;
+        <span class="warn-flag">■</span> Outside / Warning
+      </div>
+      <div class="zonecard"><div class="k">V column</div>Injected secondary voltage, teal</div>
+      <div class="zonecard"><div class="k">I column</div>Injected secondary current, amber</div>
+    </div>
+  </div>
+</div>
+
+
+<!-- LINE PARAMETERS -->
+<div class="panel">
+  <div class="panel-head">Line Parameters <span class="tag">SHARED — DEFINES THE PHYSICAL FAULT POINT</span></div>
+  <div class="panel-body">
+    <div class="grid4">
+      <div class="field"><label title="Physical length of the line, same unit you use for Ω/km below">Line Length</label><input type="number" id="lineLength" value="50" step="0.1" title="Physical length of the line"></div>
+      <div class="field"><label title="Choose whether the value below is the whole line's impedance, or an Ω/km figure to multiply by Line Length">Impedance entry</label>
+        <select id="lineZMode" title="Total line Z = enter the whole line's positive-sequence impedance. Ω/km = enter per-km value, tool multiplies by Line Length."><option value="total">Total line Z (Ω)</option><option value="perkm">Ω per km × length</option></select>
+      </div>
+      <div class="field"><label title="Positive-sequence line impedance magnitude, primary ohms">Line Impedance value (Ω or Ω/km)</label><input type="number" id="lineZval" value="15" step="0.01" title="Positive-sequence line impedance magnitude, primary ohms"></div>
+      <div class="field"><label title="Line's positive-sequence impedance angle (should be close to each relay's Z1/Z2 angle setting)">Line Angle (°)</label><input type="number" id="lineAngle" value="75" step="0.1" title="Line's positive-sequence impedance angle"></div>
+      <div class="field"><label title="Line's own zero-sequence compensation factor magnitude (kN = (Z0-Z1)/3Z1), used for ground loop, NOT the relay's own kZN1/kZN2 setting">Line kZN Res. Comp. (mag)</label><input type="number" id="lineK0m" value="0.65" step="0.01" title="Line's own zero-sequence compensation factor magnitude"></div>
+      <div class="field"><label title="Angle of the line's zero-sequence compensation factor">Line kZN Res. Angle (°)</label><input type="number" id="lineK0a" value="-3" step="0.1" title="Angle of the line's zero-sequence compensation factor"></div>
+      <div class="field"><label title="Where the fault physically sits on the line, as a % of length measured from the Local end. Remote automatically gets (100 minus this) %.">Fault location — % of line from LOCAL end</label><input type="number" id="faultPct" value="90" step="1" min="0" max="100" title="% of line length from Local end; Remote gets 100 minus this value"></div>
+      <div class="field"><label title="Constant current: you fix I_test below, tool calculates the voltage needed. Constant voltage: you fix V_test, tool calculates the current needed.">Injection mode</label>
+        <select id="injMode" title="Choose which quantity you fix on the CMC and which the tool calculates"><option value="current">Constant current (fix I, calc V)</option><option value="voltage">Constant voltage (fix V, calc I)</option></select>
+      </div>
+      <div class="field" id="Itest_field"><label title="Fixed secondary current magnitude used for injection (constant-current mode)">Test current I_test (A sec.)</label><input type="number" id="Itest" value="1" step="0.1" title="Fixed secondary current magnitude used for injection"></div>
+      <div class="field" id="Vtest_field" style="display:none;"><label title="Fixed secondary voltage magnitude for the faulted loop (constant-voltage mode)">Test voltage V_test (V sec., faulted loop)</label><input type="number" id="Vtest" value="30" step="0.1" title="Fixed secondary voltage magnitude for the faulted loop"></div>
+      <div class="field"><label title="Healthy phase-neutral secondary voltage used for the two unfaulted phases in the ground-fault test, e.g. 110V/√3 = 63.5V">Nominal V sec. (ph-N)</label><input type="number" id="Vnom" value="63.5" step="0.1" title="Healthy phase-neutral secondary voltage for unfaulted phases"></div>
+      <div class="field"><label title="Which phase to depress for the phase-ground test case">Ground fault phase</label>
+        <select id="gfaultPhase" title="Which phase to depress for the phase-ground test case"><option value="0">A-G</option><option value="-120">B-G</option><option value="120">C-G</option></select>
+      </div>
+      <div class="field"><label title="Are the Z1/Z2 Reach values you entered per side already in secondary ohms (as seen by the relay), or primary ohms needing CT/VT conversion?">Relay Z reach settings entered as</label>
+        <select id="settingType" title="Whether Z1/Z2 Reach settings below are primary or secondary ohms"><option value="secondary">Secondary Ω</option><option value="primary">Primary Ω (convert via CT/VT)</option></select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sides">
+  <!-- LOCAL -->
+  <div class="panel" data-side="L">
+    <div class="panel-head">Local End <span class="tag">RELAY UNDER TEST</span></div>
+    <div class="panel-body">
+      <div class="group-label">Phase Distance — Zone 1</div>
+      <div class="grid3">
+        <div class="field"><label>Z1 Ph. Reach (Ω)</label><input type="number" class="in" id="L_Z1PhR" value="10" step="0.01"></div>
+        <div class="field"><label>Z1 Ph. Angle (°)</label><input type="number" class="in" id="L_Z1PhA" value="75" step="0.1"></div>
+        <div class="field"><label>R1 Ph. Resistive (Ω)</label><input type="number" class="in" id="L_R1Ph" value="15" step="0.01"></div>
+        <div class="field"><label>Z1 Tilt (°)</label><input type="number" class="in" id="L_Z1Tilt" value="0" step="0.1"></div>
+        <div class="field"><label title="Reactive reach of the top blinder for the quadrilateral characteristic, leave 0 if not used">Top Line (Ω)</label><input type="number" class="in" id="L_Z1TopLine" value="0" step="0.01"></div>
+        <div class="field"><label title="Zone 1 phase-element minimum operate current setting, secondary amps">Z1 Sensit. Iph&gt;1 (A)</label><input type="number" class="in" id="L_Isens1" value="0.2" step="0.01"></div>
+      </div>
+      <div class="group-label">Phase Distance — Zone 2</div>
+      <div class="grid3">
+        <div class="field"><label>Z2 Ph. Reach (Ω)</label><input type="number" class="in" id="L_Z2PhR" value="15" step="0.01"></div>
+        <div class="field"><label>Z2 Ph. Angle (°)</label><input type="number" class="in" id="L_Z2PhA" value="75" step="0.1"></div>
+        <div class="field"><label>R2 Ph. Resistive (Ω)</label><input type="number" class="in" id="L_R2Ph" value="20" step="0.01"></div>
+        <div class="field"><label>Z2 Tilt (°)</label><input type="number" class="in" id="L_Z2Tilt" value="0" step="0.1"></div>
+        <div class="field"><label title="Reactive reach of the top blinder for the quadrilateral characteristic, leave 0 if not used">Top Line (Ω)</label><input type="number" class="in" id="L_Z2TopLine" value="0" step="0.01"></div>
+        <div class="field"><label title="Zone 2 phase-element minimum operate current setting, secondary amps">Z2 Sensit. Iph&gt;2 (A)</label><input type="number" class="in" id="L_Isens2" value="0.15" step="0.01"></div>
+      </div>
+      <div class="group-label">Ground Distance — Zone 1</div>
+      <div class="grid3">
+        <div class="field"><label>Z1 Gnd. Reach (Ω)</label><input type="number" class="in" id="L_Z1GndR" value="10" step="0.01"></div>
+        <div class="field"><label>Z1 Gnd. Angle (°)</label><input type="number" class="in" id="L_Z1GndA" value="75" step="0.1"></div>
+        <div class="field"><label title="Dynamic tilt applied to the Zone 1 ground quad characteristic (relay-specific, leave 0 if not used)">Z1 Dynamic Tilt (°)</label><input type="number" class="in" id="L_Z1DynTilt" value="0" step="0.1"></div>
+        <div class="field"><label title="Top blinder reach for the Zone 1 ground distance quad characteristic, leave 0 if not used">Z1 Tilt Top Line (Ω)</label><input type="number" class="in" id="L_Z1GndTopLine" value="0" step="0.01"></div>
+        <div class="field"><label title="This relay's own zero-sequence compensation factor magnitude for Zone 1 — used only to convert its Z1 Gnd. Reach setting into a loop impedance for the zone check, not the fault calc itself">kZN1 Res. Comp. (mag)</label><input type="number" class="in" id="L_K01m" value="0.65" step="0.01"></div>
+        <div class="field"><label title="Angle of this relay's own Zone 1 zero-sequence compensation factor">kZN1 Res. Angle (°)</label><input type="number" class="in" id="L_K01a" value="-3" step="0.1"></div>
+        <div class="field"><label>R1 Gnd Resistive (Ω)</label><input type="number" class="in" id="L_R1Gnd" value="15" step="0.01"></div>
+        <div class="field"><label title="Zone 1 ground-element minimum operate current setting, secondary amps">Z1 Sensit Ignd&gt;1 (A)</label><input type="number" class="in" id="L_Ignd1" value="0.2" step="0.01"></div>
+      </div>
+      <div class="group-label">Ground Distance — Zone 2</div>
+      <div class="grid3">
+        <div class="field"><label>Z2 Gnd. Reach (Ω)</label><input type="number" class="in" id="L_Z2GndR" value="15" step="0.01"></div>
+        <div class="field"><label>Z2 Gnd. Angle (°)</label><input type="number" class="in" id="L_Z2GndA" value="75" step="0.1"></div>
+        <div class="field"><label title="Dynamic tilt applied to the Zone 2 ground quad characteristic (relay-specific, leave 0 if not used)">Z2 Dynamic Tilt (°)</label><input type="number" class="in" id="L_Z2DynTilt" value="0" step="0.1"></div>
+        <div class="field"><label title="Top blinder reach for the Zone 2 ground distance quad characteristic, leave 0 if not used">Z2 Tilt Top Line (Ω)</label><input type="number" class="in" id="L_Z2GndTopLine" value="0" step="0.01"></div>
+        <div class="field"><label title="This relay's own zero-sequence compensation factor magnitude for Zone 2 — used only to convert its Z2 Gnd. Reach setting into a loop impedance for the zone check">kZN2 Res. Comp. (mag)</label><input type="number" class="in" id="L_K02m" value="0.65" step="0.01"></div>
+        <div class="field"><label title="Angle of this relay's own Zone 2 zero-sequence compensation factor">kZN2 Res. Angle (°)</label><input type="number" class="in" id="L_K02a" value="-3" step="0.1"></div>
+        <div class="field"><label>R2 Gnd Resistive (Ω)</label><input type="number" class="in" id="L_R2Gnd" value="20" step="0.01"></div>
+        <div class="field"><label title="Zone 2 ground-element minimum operate current setting, secondary amps">Z2 Sensit Ignd&gt;2 (A)</label><input type="number" class="in" id="L_Ignd2" value="0.15" step="0.01"></div>
+      </div>
+      <div class="group-label">CT / VT</div>
+      <div class="grid3">
+        <div class="field"><label title="Primary/secondary CT ratio number, e.g. 1200/1 → enter 1200">CT ratio (e.g. 1200/1 → 1200)</label><input type="number" class="in" id="L_CT" value="1200" step="1" title="Primary/secondary CT ratio number, e.g. 1200/1 → enter 1200"></div>
+        <div class="field"><label title="Primary/secondary VT ratio number, e.g. 400000/110 → 3636">VT ratio (e.g. 400000/110 → 3636)</label><input type="number" class="in" id="L_VT" value="3636" step="1" title="Primary/secondary VT ratio number, e.g. 400000/110 → 3636"></div>
+        <div class="field"><label title="CT wiring/polarity relative to relay's assumed forward direction. If Inverted, injected current angles are rotated 180° so the relay still measures the correct forward-fault impedance.">CT Polarity</label>
+          <select class="in" id="L_CTPol" title="If Inverted, injected current angle is rotated 180° for this end only">
+            <option value="normal">Normal</option>
+            <option value="inverted">Inverted</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REMOTE -->
+  <div class="panel" data-side="R">
+    <div class="panel-head">Remote End <span class="tag">RELAY UNDER TEST</span></div>
+    <div class="panel-body">
+      <div class="group-label">Phase Distance — Zone 1</div>
+      <div class="grid3">
+        <div class="field"><label>Z1 Ph. Reach (Ω)</label><input type="number" class="in" id="R_Z1PhR" value="10" step="0.01"></div>
+        <div class="field"><label>Z1 Ph. Angle (°)</label><input type="number" class="in" id="R_Z1PhA" value="75" step="0.1"></div>
+        <div class="field"><label>R1 Ph. Resistive (Ω)</label><input type="number" class="in" id="R_R1Ph" value="15" step="0.01"></div>
+        <div class="field"><label>Z1 Tilt (°)</label><input type="number" class="in" id="R_Z1Tilt" value="0" step="0.1"></div>
+        <div class="field"><label title="Reactive reach of the top blinder for the quadrilateral characteristic, leave 0 if not used">Top Line (Ω)</label><input type="number" class="in" id="R_Z1TopLine" value="0" step="0.01"></div>
+        <div class="field"><label title="Zone 1 phase-element minimum operate current setting, secondary amps">Z1 Sensit. Iph&gt;1 (A)</label><input type="number" class="in" id="R_Isens1" value="0.2" step="0.01"></div>
+      </div>
+      <div class="group-label">Phase Distance — Zone 2</div>
+      <div class="grid3">
+        <div class="field"><label>Z2 Ph. Reach (Ω)</label><input type="number" class="in" id="R_Z2PhR" value="15" step="0.01"></div>
+        <div class="field"><label>Z2 Ph. Angle (°)</label><input type="number" class="in" id="R_Z2PhA" value="75" step="0.1"></div>
+        <div class="field"><label>R2 Ph. Resistive (Ω)</label><input type="number" class="in" id="R_R2Ph" value="20" step="0.01"></div>
+        <div class="field"><label>Z2 Tilt (°)</label><input type="number" class="in" id="R_Z2Tilt" value="0" step="0.1"></div>
+        <div class="field"><label title="Reactive reach of the top blinder for the quadrilateral characteristic, leave 0 if not used">Top Line (Ω)</label><input type="number" class="in" id="R_Z2TopLine" value="0" step="0.01"></div>
+        <div class="field"><label title="Zone 2 phase-element minimum operate current setting, secondary amps">Z2 Sensit. Iph&gt;2 (A)</label><input type="number" class="in" id="R_Isens2" value="0.15" step="0.01"></div>
+      </div>
+      <div class="group-label">Ground Distance — Zone 1</div>
+      <div class="grid3">
+        <div class="field"><label>Z1 Gnd. Reach (Ω)</label><input type="number" class="in" id="R_Z1GndR" value="10" step="0.01"></div>
+        <div class="field"><label>Z1 Gnd. Angle (°)</label><input type="number" class="in" id="R_Z1GndA" value="75" step="0.1"></div>
+        <div class="field"><label title="Dynamic tilt applied to the Zone 1 ground quad characteristic (relay-specific, leave 0 if not used)">Z1 Dynamic Tilt (°)</label><input type="number" class="in" id="R_Z1DynTilt" value="0" step="0.1"></div>
+        <div class="field"><label title="Top blinder reach for the Zone 1 ground distance quad characteristic, leave 0 if not used">Z1 Tilt Top Line (Ω)</label><input type="number" class="in" id="R_Z1GndTopLine" value="0" step="0.01"></div>
+        <div class="field"><label title="This relay's own zero-sequence compensation factor magnitude for Zone 1 — used only to convert its Z1 Gnd. Reach setting into a loop impedance for the zone check, not the fault calc itself">kZN1 Res. Comp. (mag)</label><input type="number" class="in" id="R_K01m" value="0.65" step="0.01"></div>
+        <div class="field"><label title="Angle of this relay's own Zone 1 zero-sequence compensation factor">kZN1 Res. Angle (°)</label><input type="number" class="in" id="R_K01a" value="-3" step="0.1"></div>
+        <div class="field"><label>R1 Gnd Resistive (Ω)</label><input type="number" class="in" id="R_R1Gnd" value="15" step="0.01"></div>
+        <div class="field"><label title="Zone 1 ground-element minimum operate current setting, secondary amps">Z1 Sensit Ignd&gt;1 (A)</label><input type="number" class="in" id="R_Ignd1" value="0.2" step="0.01"></div>
+      </div>
+      <div class="group-label">Ground Distance — Zone 2</div>
+      <div class="grid3">
+        <div class="field"><label>Z2 Gnd. Reach (Ω)</label><input type="number" class="in" id="R_Z2GndR" value="15" step="0.01"></div>
+        <div class="field"><label>Z2 Gnd. Angle (°)</label><input type="number" class="in" id="R_Z2GndA" value="75" step="0.1"></div>
+        <div class="field"><label title="Dynamic tilt applied to the Zone 2 ground quad characteristic (relay-specific, leave 0 if not used)">Z2 Dynamic Tilt (°)</label><input type="number" class="in" id="R_Z2DynTilt" value="0" step="0.1"></div>
+        <div class="field"><label title="Top blinder reach for the Zone 2 ground distance quad characteristic, leave 0 if not used">Z2 Tilt Top Line (Ω)</label><input type="number" class="in" id="R_Z2GndTopLine" value="0" step="0.01"></div>
+        <div class="field"><label title="This relay's own zero-sequence compensation factor magnitude for Zone 2 — used only to convert its Z2 Gnd. Reach setting into a loop impedance for the zone check">kZN2 Res. Comp. (mag)</label><input type="number" class="in" id="R_K02m" value="0.65" step="0.01"></div>
+        <div class="field"><label title="Angle of this relay's own Zone 2 zero-sequence compensation factor">kZN2 Res. Angle (°)</label><input type="number" class="in" id="R_K02a" value="-3" step="0.1"></div>
+        <div class="field"><label>R2 Gnd Resistive (Ω)</label><input type="number" class="in" id="R_R2Gnd" value="20" step="0.01"></div>
+        <div class="field"><label title="Zone 2 ground-element minimum operate current setting, secondary amps">Z2 Sensit Ignd&gt;2 (A)</label><input type="number" class="in" id="R_Ignd2" value="0.15" step="0.01"></div>
+      </div>
+      <div class="group-label">CT / VT</div>
+      <div class="grid3">
+        <div class="field"><label title="Primary/secondary CT ratio number, e.g. 1200/1 → enter 1200">CT ratio (e.g. 1200/1 → 1200)</label><input type="number" class="in" id="R_CT" value="1200" step="1" title="Primary/secondary CT ratio number, e.g. 1200/1 → enter 1200"></div>
+        <div class="field"><label title="Primary/secondary VT ratio number, e.g. 400000/110 → 3636">VT ratio (e.g. 400000/110 → 3636)</label><input type="number" class="in" id="R_VT" value="3636" step="1" title="Primary/secondary VT ratio number, e.g. 400000/110 → 3636"></div>
+        <div class="field"><label title="CT wiring/polarity relative to relay's assumed forward direction. If Inverted, injected current angles are rotated 180° so the relay still measures the correct forward-fault impedance.">CT Polarity</label>
+          <select class="in" id="R_CTPol" title="If Inverted, injected current angle is rotated 180° for this end only">
+            <option value="normal">Normal</option>
+            <option value="inverted">Inverted</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel results" data-side="L">
+  <div class="tabs">
+    <div class="tab active" data-ft="3ph">Local — 3-Phase Fault</div>
+    <div class="tab" data-ft="gnd">Local — Phase-Ground Fault</div>
+  </div>
+  <div class="results-body">
+    <div>
+      <div class="fault-loc" id="L_faultloc"></div>
+      <table><thead><tr><th>Phase</th><th>V (V sec.)</th><th>∠</th><th>I (A sec.)</th><th>∠</th></tr></thead>
+        <tbody id="L_tbody"></tbody>
+      </table>
+      <div class="zonebox" id="L_zonebox"></div>
+      <div class="note" id="L_note"></div>
+    </div>
+    <div class="phasor-wrap">
+      <svg id="L_phasor" width="260" height="260" viewBox="0 0 260 260"></svg>
+      <div class="phasor-caption" id="L_phasorCap"></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel results" data-side="R">
+  <div class="tabs">
+    <div class="tab active" data-ft="3ph">Remote — 3-Phase Fault</div>
+    <div class="tab" data-ft="gnd">Remote — Phase-Ground Fault</div>
+  </div>
+  <div class="results-body">
+    <div>
+      <div class="fault-loc" id="R_faultloc"></div>
+      <table><thead><tr><th>Phase</th><th>V (V sec.)</th><th>∠</th><th>I (A sec.)</th><th>∠</th></tr></thead>
+        <tbody id="R_tbody"></tbody>
+      </table>
+      <div class="zonebox" id="R_zonebox"></div>
+      <div class="note" id="R_note"></div>
+    </div>
+    <div class="phasor-wrap">
+      <svg id="R_phasor" width="260" height="260" viewBox="0 0 260 260"></svg>
+      <div class="phasor-caption" id="R_phasorCap"></div>
+    </div>
+  </div>
+</div>
+
+<div class="footer-note">
+  Model: one physical fault point on the line. If it sits at X% of line length from Local, it is (100−X)% from Remote — both ends are
+  computed from the same Line Impedance / Line Angle, not from each relay's own reach setting. Ground loop impedance = line phase
+  impedance at that %, scaled by (1 + line's own kZN Res. Comp∠kZN Res. Angle). Zone assessment compares that actual fault impedance
+  (converted to each relay's secondary ohms via its own CT/VT) against that relay's own Z1/Z2 Reach — along the Z angle line only
+  (resistive/tilt/top-line polygon boundaries not evaluated). Unfaulted phases held at nominal voltage, zero current.
+  Injection mode: fix either the test current (V is derived from the target Z) or the test voltage (I is derived from the
+  target Z) — switch in Line Parameters. Sensitivity checks always use the actual delivered current, whichever mode is used.
+</div>
+
+</div>
+
+<script>
+function polar(mag,angDeg){const r=angDeg*Math.PI/180; return {re:mag*Math.cos(r), im:mag*Math.sin(r)};}
+function cmul(a,b){return {re:a.re*b.re-a.im*b.im, im:a.re*b.im+a.im*b.re};}
+function cscale(a,k){return {re:a.re*k, im:a.im*k};}
+function cdiv(a,b){const d=b.re*b.re+b.im*b.im; if(d===0) return {re:0,im:0}; return {re:(a.re*b.re+a.im*b.im)/d, im:(a.im*b.re-a.re*b.im)/d};}
+function cmag(a){return Math.hypot(a.re,a.im);}
+function cang(a){return Math.atan2(a.im,a.re)*180/Math.PI;}
+function norm180(a){while(a>180)a-=360; while(a<-180)a+=360; return a;}
+function fmt(n,d=2){return (isFinite(n)?n:0).toFixed(d);}
+function val(id){return parseFloat(document.getElementById(id).value)||0;}
+
+let activeTab={L:'3ph', R:'gnd'};
+document.querySelectorAll('.results').forEach(panel=>{
+  const side=panel.getAttribute('data-side');
+  panel.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click',()=>{
+      panel.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      activeTab[side]=tab.getAttribute('data-ft');
+      render();
+    });
+  });
+});
+
+function calcLineTotals(){
+  const length=val('lineLength');
+  const mode=document.getElementById('lineZMode').value;
+  const zval=val('lineZval');
+  const angle=val('lineAngle');
+  const k0m=val('lineK0m'), k0a=val('lineK0a');
+  const totalMag = mode==='perkm' ? zval*length : zval;
+  const LineZ = polar(totalMag, angle);
+  const K0 = polar(k0m,k0a);
+  const onePlusK0 = {re:1+K0.re, im:K0.im};
+  const LineZgndLoop = cmul(LineZ, onePlusK0);
+  return {LineZ, LineZgndLoop};
+}
+
+function zoneAssess(testMag, z1Mag, z2Mag){
+  if(z1Mag>0 && testMag <= z1Mag*1.0001) return {label:'WITHIN ZONE 1', cls:'ok-flag'};
+  if(z2Mag>0 && testMag <= z2Mag*1.0001) return {label:'WITHIN ZONE 2 ONLY', cls:'z2-flag'};
+  return {label:'OUTSIDE ZONE 2', cls:'warn-flag'};
+}
+
+function calcSide(prefix, fractionPct, lineTotals, faultPct){
+  const settingType=document.getElementById('settingType').value;
+  const injMode=document.getElementById('injMode').value;
+  const Itest=val('Itest');
+  const Vtest=val('Vtest');
+  const Vnom=val('Vnom');
+  const gPhaseShift=parseFloat(document.getElementById('gfaultPhase').value);
+  const CT=val(prefix+'_CT'), VT=val(prefix+'_VT');
+  const conv = CT/VT;
+
+  // actual fault impedance seen from this end (primary ohms -> secondary)
+  const fracZphPrimary = cscale(lineTotals.LineZ, fractionPct/100);
+  const fracZgndPrimary = cscale(lineTotals.LineZgndLoop, fractionPct/100);
+  const ZphSec = cscale(fracZphPrimary, conv);
+  const ZgndSec = cscale(fracZgndPrimary, conv);
+
+  // 3-phase injection: fix current or fix voltage, derive the other from Z
+  let Ia3m, Ia3a, Va3;
+  if(injMode==='voltage'){
+    const Vref=polar(Vtest,0);
+    const Iref=cdiv(Vref, ZphSec);
+    Va3=Vref; Ia3m=cmag(Iref); Ia3a=norm180(cang(Iref));
+  } else {
+    const Iref=polar(Itest,0);
+    Va3=cmul(Iref, ZphSec); Ia3m=Itest; Ia3a=0;
+  }
+  const three={
+    Va:{m:cmag(Va3), a:norm180(cang(Va3))}, Ia:{m:Ia3m,a:Ia3a},
+    Vb:{m:cmag(Va3), a:norm180(cang(Va3)-120)}, Ib:{m:Ia3m,a:norm180(Ia3a-120)},
+    Vc:{m:cmag(Va3), a:norm180(cang(Va3)+120)}, Ic:{m:Ia3m,a:norm180(Ia3a+120)},
+    Zmag:cmag(ZphSec), Zang:cang(ZphSec)
+  };
+
+  // ground injection: fix current or fix voltage, derive the other from Z
+  let IaGm, IaGa, VaG;
+  if(injMode==='voltage'){
+    const Vref=polar(Vtest,0);
+    const Iref=cdiv(Vref, ZgndSec);
+    VaG=Vref; IaGm=cmag(Iref); IaGa=norm180(cang(Iref));
+  } else {
+    const Iref=polar(Itest,0);
+    VaG=cmul(Iref, ZgndSec); IaGm=Itest; IaGa=0;
+  }
+  const gnd={
+    Vfault:{m:cmag(VaG), a:norm180(cang(VaG)+gPhaseShift)}, Ifault:{m:IaGm, a:norm180(IaGa+gPhaseShift)},
+    Vh1:{m:Vnom, a:norm180(-120+gPhaseShift)}, Vh2:{m:Vnom, a:norm180(120+gPhaseShift)},
+    Zmag:cmag(ZgndSec), Zang:cang(ZgndSec)
+  };
+
+  // CT polarity: if this end's CTs are wired/configured inverted vs the relay's assumed
+  // forward direction, the physical current injected from the CMC must be rotated 180°
+  // so that, after the CT inversion, the relay's measuring element sees the correct
+  // (forward-fault) current phasor used in the Z = V/I target above. Voltage is unaffected.
+  const ctPol = document.getElementById(prefix+'_CTPol').value;
+  const ctShift = ctPol==='inverted' ? 180 : 0;
+  if(ctShift){
+    three.Ia.a = norm180(three.Ia.a + ctShift);
+    three.Ib.a = norm180(three.Ib.a + ctShift);
+    three.Ic.a = norm180(three.Ic.a + ctShift);
+    gnd.Ifault.a = norm180(gnd.Ifault.a + ctShift);
+  }
+
+  // relay's own reach settings -> secondary ohms for zone comparison
+  function toSec(v){return settingType==='primary' ? v*conv : v;}
+  const Z1PhReach=toSec(val(prefix+'_Z1PhR'));
+  const Z2PhReach=toSec(val(prefix+'_Z2PhR'));
+  const Z1GndReach=toSec(val(prefix+'_Z1GndR'));
+  const Z2GndReach=toSec(val(prefix+'_Z2GndR'));
+  // apply relay's own kZN for its ground reach loop comparison basis
+  const K01=polar(val(prefix+'_K01m'), val(prefix+'_K01a'));
+  const K02=polar(val(prefix+'_K02m'), val(prefix+'_K02a'));
+  const Z1GndLoopReach = cmag(cmul(polar(Z1GndReach,0), {re:1+K01.re, im:K01.im}));
+  const Z2GndLoopReach = cmag(cmul(polar(Z2GndReach,0), {re:1+K02.re, im:K02.im}));
+
+  const phaseZone = zoneAssess(three.Zmag, Z1PhReach, Z2PhReach);
+  const gndZone = zoneAssess(gnd.Zmag, Z1GndLoopReach, Z2GndLoopReach);
+
+  const Isens1=val(prefix+'_Isens1'), Isens2=val(prefix+'_Isens2');
+  const Ignd1=val(prefix+'_Ignd1'), Ignd2=val(prefix+'_Ignd2');
+
+  return {three, gnd, phaseZone, gndZone, Itest,
+    Z1PhReach,Z2PhReach,Z1GndLoopReach,Z2GndLoopReach,
+    Isens1,Isens2,Ignd1,Ignd2, faultPct, fractionPct,
+    IphActual: three.Ia.m, IgndActual: gnd.Ifault.m};
+}
+
+function drawPhasor(svgId, Vmag, Vang, Imag, Iang){
+  const svg=document.getElementById(svgId);
+  const cx=130, cy=130, maxR=100;
+  const scaleV = Vmag>0 ? maxR/Vmag : 0;
+  const scaleI = Imag>0 ? maxR/Imag : 0;
+  function pt(mag,angDeg,scale){const a=-angDeg*Math.PI/180; return [cx+mag*scale*Math.cos(a), cy+mag*scale*Math.sin(a)];}
+  const [vx,vy]=pt(Vmag,Vang,scaleV);
+  const [ix,iy]=pt(Imag,Iang,scaleI);
+  svg.innerHTML = `
+    <circle cx="${cx}" cy="${cy}" r="${maxR}" fill="none" stroke="#243350" stroke-width="1"/>
+    <line x1="${cx-maxR}" y1="${cy}" x2="${cx+maxR}" y2="${cy}" stroke="#1a2740" stroke-width="1"/>
+    <line x1="${cx}" y1="${cy-maxR}" x2="${cx}" y2="${cy+maxR}" stroke="#1a2740" stroke-width="1"/>
+    <line x1="${cx}" y1="${cy}" x2="${vx}" y2="${vy}" stroke="#2dd4bf" stroke-width="2.5" marker-end="url(#arrowV_${svgId})"/>
+    <line x1="${cx}" y1="${cy}" x2="${ix}" y2="${iy}" stroke="#e8a33d" stroke-width="2.5" marker-end="url(#arrowI_${svgId})"/>
+    <circle cx="${cx}" cy="${cy}" r="2.5" fill="#7c8caa"/>
+    <text x="${vx+6}" y="${vy}" fill="#2dd4bf" font-size="11" font-family="monospace">V</text>
+    <text x="${ix+6}" y="${iy+12}" fill="#e8a33d" font-size="11" font-family="monospace">I</text>
+    <defs>
+      <marker id="arrowV_${svgId}" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2dd4bf"/></marker>
+      <marker id="arrowI_${svgId}" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e8a33d"/></marker>
+    </defs>`;
+}
+
+function sensNote(Itest, sens, label){
+  const ratio = sens>0 ? Itest/sens : Infinity;
+  return ratio>=1.2
+    ? `<span class="ok-flag">✓</span> I_test ${fmt(Itest)} A is ${fmt(ratio,1)}× ${label} (${fmt(sens)} A)`
+    : `<span class="warn-flag">⚠</span> I_test ${fmt(Itest)} A is only ${fmt(ratio,1)}× ${label} (${fmt(sens)} A) — may not pick up`;
+}
+
+function renderSide(prefix, label, fractionPct, faultPct, lineTotals){
+  const r=calcSide(prefix, fractionPct, lineTotals, faultPct);
+  const ft=activeTab[prefix];
+  const tbody=document.getElementById(prefix+'_tbody');
+  const note=document.getElementById(prefix+'_note');
+  const cap=document.getElementById(prefix+'_phasorCap');
+  const zonebox=document.getElementById(prefix+'_zonebox');
+  const faultloc=document.getElementById(prefix+'_faultloc');
+
+  document.querySelector(`.results[data-side="${prefix}"] .tab[data-ft="3ph"]`).textContent = label+' — 3-Phase Fault';
+  document.querySelector(`.results[data-side="${prefix}"] .tab[data-ft="gnd"]`).textContent = label+' — Phase-Ground Fault';
+  const ctPolLabel = document.getElementById(prefix+'_CTPol').value==='inverted' ? 'INVERTED (current angles rotated 180°)' : 'Normal';
+  faultloc.innerHTML = `Fault is ${fmt(fractionPct,1)}% of line length from ${label} end (physical fault point).<br>CT Polarity: <b>${ctPolLabel}</b>`;
+
+  if(ft==='3ph'){
+    const t=r.three;
+    tbody.innerHTML = `
+      <tr><td>A (faulted loop)</td><td class="mag">${fmt(t.Va.m)}</td><td class="ang">${fmt(t.Va.a,1)}°</td><td class="mag">${fmt(t.Ia.m)}</td><td class="ang">${fmt(t.Ia.a,1)}°</td></tr>
+      <tr><td>B</td><td class="mag">${fmt(t.Vb.m)}</td><td class="ang">${fmt(t.Vb.a,1)}°</td><td class="mag">${fmt(t.Ib.m)}</td><td class="ang">${fmt(t.Ib.a,1)}°</td></tr>
+      <tr><td>C</td><td class="mag">${fmt(t.Vc.m)}</td><td class="ang">${fmt(t.Vc.a,1)}°</td><td class="mag">${fmt(t.Ic.m)}</td><td class="ang">${fmt(t.Ic.a,1)}°</td></tr>
+      <tr class="derived"><td colspan="5">Actual fault loop Z (this end) = ${fmt(t.Zmag)} Ω ∠ ${fmt(t.Zang,1)}° secondary</td></tr>
+    `;
+    drawPhasor(prefix+'_phasor', t.Va.m, t.Va.a, t.Ia.m, t.Ia.a);
+    cap.textContent = `V∠${fmt(t.Va.a,1)}° vs I∠${fmt(t.Ia.a,1)}°`;
+    zonebox.innerHTML = `
+      <div class="zonecard"><div class="k">Phase element result</div><div class="${r.phaseZone.cls}">${r.phaseZone.label}</div></div>
+      <div class="zonecard"><div class="k">Z1 Ph. Reach (sec.)</div>${fmt(r.Z1PhReach)} Ω</div>
+      <div class="zonecard"><div class="k">Z2 Ph. Reach (sec.)</div>${fmt(r.Z2PhReach)} Ω</div>
+    `;
+    note.innerHTML = sensNote(r.IphActual, r.Isens1, 'Iph&gt;1') + '<br>' + sensNote(r.IphActual, r.Isens2, 'Iph&gt;2');
+  } else {
+    const g=r.gnd;
+    const phaseLbl = document.getElementById('gfaultPhase').selectedOptions[0].text.split('-')[0];
+    tbody.innerHTML = `
+      <tr><td>${phaseLbl} (faulted)</td><td class="mag">${fmt(g.Vfault.m)}</td><td class="ang">${fmt(g.Vfault.a,1)}°</td><td class="mag">${fmt(g.Ifault.m)}</td><td class="ang">${fmt(g.Ifault.a,1)}°</td></tr>
+      <tr><td>Healthy 1</td><td class="mag">${fmt(g.Vh1.m)}</td><td class="ang">${fmt(g.Vh1.a,1)}°</td><td class="mag">0.00</td><td class="ang">—</td></tr>
+      <tr><td>Healthy 2</td><td class="mag">${fmt(g.Vh2.m)}</td><td class="ang">${fmt(g.Vh2.a,1)}°</td><td class="mag">0.00</td><td class="ang">—</td></tr>
+      <tr class="derived"><td colspan="5">Actual ground loop Z (this end, incl. line kZN) = ${fmt(g.Zmag)} Ω ∠ ${fmt(g.Zang,1)}° secondary</td></tr>
+    `;
+    drawPhasor(prefix+'_phasor', g.Vfault.m, g.Vfault.a, g.Ifault.m, g.Ifault.a);
+    cap.textContent = `V∠${fmt(g.Vfault.a,1)}° vs I∠${fmt(g.Ifault.a,1)}°`;
+    zonebox.innerHTML = `
+      <div class="zonecard"><div class="k">Ground element result</div><div class="${r.gndZone.cls}">${r.gndZone.label}</div></div>
+      <div class="zonecard"><div class="k">Z1 Gnd. loop reach (sec.)</div>${fmt(r.Z1GndLoopReach)} Ω</div>
+      <div class="zonecard"><div class="k">Z2 Gnd. loop reach (sec.)</div>${fmt(r.Z2GndLoopReach)} Ω</div>
+    `;
+    note.innerHTML = sensNote(r.IgndActual, r.Ignd1, 'Ignd&gt;1') + '<br>' + sensNote(r.IgndActual, r.Ignd2, 'Ignd&gt;2');
+  }
+}
+
+function render(){
+  const faultPct=val('faultPct');
+  document.getElementById('pctBadge').textContent = `FAULT AT ${fmt(faultPct,1)}% FROM LOCAL / ${fmt(100-faultPct,1)}% FROM REMOTE`;
+  const lineTotals=calcLineTotals();
+  renderSide('L','Local', faultPct, faultPct, lineTotals);
+  renderSide('R','Remote', 100-faultPct, faultPct, lineTotals);
+}
+
+document.getElementById('injMode').addEventListener('input', ()=>{
+  const mode=document.getElementById('injMode').value;
+  document.getElementById('Itest_field').style.display = mode==='voltage' ? 'none' : '';
+  document.getElementById('Vtest_field').style.display = mode==='voltage' ? '' : 'none';
+});
+
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',render));
+render();
+</script>
+</body>
+</html>
